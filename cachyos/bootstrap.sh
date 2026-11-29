@@ -130,9 +130,8 @@ PACMAN_PACKAGES=(
   # audio, Vesktop can share one app's (fledge/rules.lua pins it to
   # workspace 9).
   vesktop-bin
-  # GUI file manager — lighter than the GNOME stack, no dependency on the
-  # yazi TUI keybind it replaces.
-  thunar
+  # GUI file manager and removable-drive integration.
+  thunar gvfs
   # Satty annotates screenshots; gThumb browses images and folders.
   gthumb xdg-utils
   # fledge update: checkupdates (pending packages, without touching the real
