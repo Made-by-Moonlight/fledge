@@ -446,6 +446,14 @@ fresh
 check "apply: disabled display" 'hl.monitor({ disabled = true, output = "DP-2" })' "$(grep -F '"DP-2"' "$FLEDGE_HYPR_DIR/monitors.lua")"
 check "apply: disabled display reaches hl.monitor" "monitor	{disabled=true output=DP-2}" "$(stub "$FLEDGE_HYPR_DIR/monitors.lua" | grep DP-2)"
 
+# The main monitor (bar.main) is focused once at start, so the cursor starts there.
+check "apply: no bar.main, no start focus" "" "$(grep -F 'hl.on(' "$FLEDGE_HYPR_DIR/monitors.lua")"
+fresh
+"$FLEDGE" settings set '.bar.main' '"desc:Acer X34, GS"'
+"$FLEDGE" settings apply
+check "apply: bar.main focused at start" 'hl.on("hyprland.start", function() hl.dispatch(hl.dsp.focus({ monitor = "desc:Acer X34, GS" })) end)' "$(grep -F 'hl.on(' "$FLEDGE_HYPR_DIR/monitors.lua")"
+check "apply: bar.main start focus reaches hl.on" 'on	hyprland.start	fn[dsp.focus({monitor=desc:Acer X34, GS})]' "$(stub "$FLEDGE_HYPR_DIR/monitors.lua" | grep '^on')"
+
 fresh
 "$FLEDGE" settings apply
 good="$(cat "$FLEDGE_HYPR_DIR/binds.lua")"

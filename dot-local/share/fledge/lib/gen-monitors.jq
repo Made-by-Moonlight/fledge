@@ -10,4 +10,9 @@ include "lua";
         + (if ($d.transform // 0) != 0 then {transform: $d.transform} else {} end)
    end
  | "hl.monitor(\(lua_value))"),
-"hl.monitor(\({output: "", mode: "preferred", position: "auto", scale: "auto"} | lua_value))"
+"hl.monitor(\({output: "", mode: "preferred", position: "auto", scale: "auto"} | lua_value))",
+# Hyprland starts the cursor at 0,0, on whichever monitor holds that point, so
+# the session starts on the main monitor (bar.main) instead: focusing a monitor
+# warps the cursor to it. Once, at start, not on every reload.
+(.bar.main // "" | select(. != "")
+ | "hl.on(\("hyprland.start" | lua_str), function() hl.dispatch(hl.dsp.focus(\({monitor: .} | lua_value))) end)")
