@@ -32,22 +32,23 @@ local function dsp(path)
     __call = function(_, ...) return { name = path, args = { ... }, n = select("#", ...) } end,
   })
 end
+-- A function action, shown as the dispatches it makes: fn[d1; d2].
+local function calls_of(fn)
+  local calls = {}
+  local real = hl.dispatch
+  hl.dispatch = function(d) calls[#calls + 1] = show(d) end
+  fn()
+  hl.dispatch = real
+  return "fn[" .. table.concat(calls, "; ") .. "]"
+end
 local submap = ""
 hl = {
   dsp = dsp("dsp"),
   bind = function(keys, action, opts)
-    if type(action) == "function" then
-      local calls = {}
-      local real = hl.dispatch
-      hl.dispatch = function(d) calls[#calls + 1] = show(d) end
-      action()
-      hl.dispatch = real
-      action = "fn[" .. table.concat(calls, "; ") .. "]"
-    else
-      action = show(action)
-    end
+    action = type(action) == "function" and calls_of(action) or show(action)
     out[#out + 1] = "bind" .. submap .. "\t" .. keys .. "\t" .. action .. "\t" .. show(opts)
   end,
+  on = function(event, fn) out[#out + 1] = "on\t" .. event .. "\t" .. calls_of(fn) end,
   define_submap = function(name, fn)
     submap = "@" .. name
     fn()
