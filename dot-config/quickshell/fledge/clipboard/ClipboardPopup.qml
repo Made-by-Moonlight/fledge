@@ -13,6 +13,7 @@ PanelWindow {
     id: win
     readonly property bool barTop: Settings.barPosition !== "bottom"
     property var openScreen: ShellState.mainScreen
+    property real openAnchorX: -1
     property bool opened: false
     property string query: ""
     property var items: []
@@ -20,7 +21,10 @@ PanelWindow {
     Connections {
         target: ShellState
         function onClipboardOpenChanged() {
-            if (ShellState.clipboardOpen) win.openScreen = ShellState.clipboardScreen ?? ShellState.mainScreen;
+            if (ShellState.clipboardOpen) {
+                win.openScreen = ShellState.clipboardScreen ?? ShellState.mainScreen;
+                win.openAnchorX = ShellState.clipboardAnchorX;
+            }
             win.opened = ShellState.clipboardOpen;
         }
     }
@@ -31,9 +35,17 @@ PanelWindow {
 
     function rebuild() {
         items = Clipboard.entries
-            .map(l => ({ line: l, text: l.replace(/^\d+\t/, "") }))
+            .map(l => {
+                const id = Clipboard.entryId(l);
+                const text = Clipboard.entryText(l);
+                const img = Clipboard.imageInfo(text);
+                return { line: l, id: id, text: text, img: img };
+            })
             .filter(e => Fuzzy.score(win.query, e.text) > 0)
             .slice(0, 100);
+        for (let i = 0; i < Math.min(items.length, 30); i++) {
+            if (items[i].img) Clipboard.ensurePreview(items[i].line);
+        }
         list.currentIndex = items.length ? 0 : -1;
     }
 
@@ -43,17 +55,26 @@ PanelWindow {
         ShellState.clipboardOpen = false;
     }
 
+    readonly property int screenWidth: screen?.width ?? 1920
+    readonly property int popupLeft: {
+        const minX = Theme.popupSide;
+        const maxX = Math.max(minX, win.screenWidth - win.implicitWidth - Theme.popupSide);
+        if (win.openAnchorX < 0) return maxX;
+        const centered = Math.round(win.openAnchorX - win.implicitWidth / 2);
+        return Math.max(minX, Math.min(maxX, centered));
+    }
+
     visible: opened
     screen: openScreen
-    anchors { top: win.barTop; bottom: !win.barTop; right: true }
-    margins { top: Theme.popupTop; bottom: Theme.popupTop; right: Theme.popupSide }
+    anchors { top: win.barTop; bottom: !win.barTop; left: true }
+    margins { top: Theme.popupTop; bottom: Theme.popupTop; left: win.popupLeft }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "fledge-clipboard"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     color: "transparent"
     implicitWidth: 380
-    implicitHeight: Math.min(header.implicitHeight + searchBox.implicitHeight + Math.max(list.contentHeight, 44) + 40, Math.min(480, (screen?.height ?? 1080) - Theme.popupTop * 2))
+    implicitHeight: Math.min(header.implicitHeight + searchBox.implicitHeight + Math.max(list.contentHeight, 44) + 40, Math.min(540, (screen?.height ?? 1080) - Theme.popupTop * 2))
 
     HyprlandFocusGrab { active: win.visible; windows: [win]; onCleared: ShellState.clipboardOpen = false }
     onVisibleChanged: if (visible) {
@@ -153,10 +174,14 @@ PanelWindow {
                     id: row
                     required property var modelData
                     required property int index
+                    readonly property bool isImg: row.modelData.img !== null
+                    readonly property string thumbUrl: isImg ? (Clipboard.previews[row.modelData.id] ?? "") : ""
                     width: list.width
-                    height: 36
+                    height: isImg ? 114 : 36
                     radius: Theme.radius
                     color: row.index === list.currentIndex || rowMouse.containsMouse ? Theme.surface : "transparent"
+
+                    Component.onCompleted: if (isImg) Clipboard.ensurePreview(row.modelData.line)
 
                     MouseArea {
                         id: rowMouse
@@ -165,7 +190,64 @@ PanelWindow {
                         onClicked: win.pick(row.modelData)
                     }
 
+                    // Image entry: thumbnail + compact metadata caption.
                     RowLayout {
+                        visible: row.isImg
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        spacing: 8
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            spacing: 4
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                radius: 6
+                                color: Theme.bgRaised
+                                clip: true
+                                Image {
+                                    anchors.fill: parent
+                                    anchors.margins: 4
+                                    visible: row.thumbUrl !== ""
+                                    source: row.thumbUrl
+                                    fillMode: Image.PreserveAspectFit
+                                    asynchronous: true
+                                    cache: true
+                                }
+                                Glyph {
+                                    anchors.centerIn: parent
+                                    visible: row.thumbUrl === ""
+                                    text: "Loading preview…"
+                                    color: Theme.muted
+                                    font.pixelSize: Theme.fontSmall
+                                }
+                            }
+                            Glyph {
+                                text: row.modelData.img ? (row.modelData.img.ext.toUpperCase() + "  " + row.modelData.img.dims.replace("x", "×") + "  ·  " + row.modelData.img.size) : ""
+                                color: Theme.muted
+                                font.pixelSize: Theme.fontSmall
+                            }
+                        }
+                        Glyph {
+                            Layout.alignment: Qt.AlignTop
+                            text: "✕"
+                            color: delImgMouse.containsMouse ? Theme.error : Theme.muted
+                            font.pixelSize: Theme.fontSmall
+                            visible: rowMouse.containsMouse || delImgMouse.containsMouse || row.index === list.currentIndex
+                            MouseArea {
+                                id: delImgMouse
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                hoverEnabled: true
+                                onClicked: Clipboard.remove(row.modelData.line)
+                            }
+                        }
+                    }
+
+                    // Text entry: compact single-line row.
+                    RowLayout {
+                        visible: !row.isImg
                         anchors.fill: parent
                         anchors.leftMargin: 10
                         anchors.rightMargin: 8

@@ -18,6 +18,7 @@ Singleton {
     property var qsScreen: null         // where quick settings opens: the clicked bar's screen
     property bool clipboardOpen: false
     property var clipboardScreen: null  // where clipboard history opens: the clicked bar's screen
+    property real clipboardAnchorX: -1  // icon center X in screen coords, so the popup follows the module
     // A picker only lives while the panel is open: destroying it stops its Wi-Fi scan / BT discovery.
     onQsOpenChanged: if (!qsOpen) qsPicker = ""
     property bool settingsOpen: false
@@ -103,15 +104,16 @@ Singleton {
         if (qsOpen && (!screen || screen === qsScreen)) qsOpen = false;
         else openQuickSettings("", screen);
     }
-    function openClipboard(screen) {
+    function openClipboard(screen, anchorX) {
         if (locked || dialogOpen) return;
         closePopups();
         clipboardScreen = screen ?? (showsBar(focusedScreen()) ? focusedScreen() : mainScreen);
+        clipboardAnchorX = (typeof anchorX === "number" && !isNaN(anchorX)) ? anchorX : -1;
         clipboardOpen = true;
     }
-    function toggleClipboard(screen) {
+    function toggleClipboard(screen, anchorX) {
         if (clipboardOpen && (!screen || screen === clipboardScreen)) clipboardOpen = false;
-        else openClipboard(screen);
+        else openClipboard(screen, anchorX);
     }
     function openSettings(page) {
         if (locked || dialogOpen) return;
