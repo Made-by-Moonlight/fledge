@@ -23,6 +23,7 @@ hl.config({
   },
 
   misc = {
+    middle_click_paste = false,
     key_press_enables_dpms = true, -- key press will trigger wake
     mouse_move_enables_dpms = true, -- mouse move will trigger wake
 
