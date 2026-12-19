@@ -61,6 +61,7 @@
     "right": [
       "tray",
       "updates",
+      "clipboard",
       "glyphs",
       "cog"
     ],
@@ -350,12 +351,7 @@
       "label": "Universal copy",
       "group": "Clipboard",
       "action": {
-        "dsp": "send_shortcut",
-        "args": {
-          "mods": "CTRL",
-          "key": "Insert",
-          "window": "activewindow"
-        }
+        "exec": "fledge-clipboard copy"
       }
     },
     "clipboard.universal-paste": {
@@ -364,12 +360,7 @@
       "label": "Universal paste",
       "group": "Clipboard",
       "action": {
-        "dsp": "send_shortcut",
-        "args": {
-          "mods": "SHIFT",
-          "key": "Insert",
-          "window": "activewindow"
-        }
+        "exec": "fledge-clipboard paste"
       }
     },
     "clipboard.universal-cut": {
@@ -378,12 +369,7 @@
       "label": "Universal cut",
       "group": "Clipboard",
       "action": {
-        "dsp": "send_shortcut",
-        "args": {
-          "mods": "CTRL",
-          "key": "X",
-          "window": "activewindow"
-        }
+        "exec": "fledge-clipboard cut"
       }
     },
     "clipboard.clipboard-manager": {

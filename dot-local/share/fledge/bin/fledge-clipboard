@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Universal copy/paste/cut (Super+C/V/X): send Ctrl+Insert / Shift+Insert in
+# terminals (where Ctrl+C is SIGINT and Ctrl+V is literal-next), and Ctrl+C/V/X
+# everywhere else. Super+X (cut) is a no-op in terminals.
+#
+# Terminal windows carry the `terminal` tag in dot-config/hypr/fledge/rules.lua;
+# the class regex is a fallback if a rule hasn't re-evaluated yet.
+# HYPRCTL / FLEDGE_BIN override the binaries (tests).
+set -euo pipefail
+
+action="${1:-}"
+case "$action" in
+  copy|paste|cut) ;;
+  *)
+    echo 'usage: fledge-clipboard <copy|paste|cut>' >&2
+    exit 2
+    ;;
+esac
+
+HYPRCTL="${HYPRCTL:-hyprctl}"
+FLEDGE_BIN="${FLEDGE_BIN:-$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")" && pwd)/fledge}"
+
+active="$("$HYPRCTL" activewindow -j 2>/dev/null || echo '{}')"
+is_terminal="$(
+  printf '%s' "$active" | jq -r '
+    if ((.tags // []) | index("terminal")) != null then
+      "1"
+    elif (.class // "") | test("^(Alacritty|kitty|foot|org\\.codeberg\\.dnkl\\.foot|com\\.mitchellh\\.ghostty|org\\.omarchy\\.terminal|org\\.omarchy\\.bash|TUI\\.float)$") then
+      "1"
+    else
+      "0"
+    end
+  ' 2>/dev/null || true
+)"
+
+if [[ "$is_terminal" == "1" ]]; then
+  case "$action" in
+    copy)  mods="CTRL";  key="Insert" ;;
+    paste) mods="SHIFT"; key="Insert" ;;
+    cut)   exit 0 ;;
+  esac
+else
+  case "$action" in
+    copy)  mods="CTRL"; key="C" ;;
+    paste) mods="CTRL"; key="V" ;;
+    cut)   mods="CTRL"; key="X" ;;
+  esac
+fi
+
+exec "$FLEDGE_BIN" hypr dispatch "hl.dsp.send_shortcut({ mods = \"$mods\", key = \"$key\", window = \"activewindow\" })"

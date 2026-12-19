@@ -9,6 +9,7 @@ import "osd"
 import "notifications"
 import "launcher"
 import "quicksettings"
+import "clipboard"
 import "services"
 import "theme"
 import "lock"
@@ -58,6 +59,7 @@ ShellRoot {
     Lock { id: lockScreen }
     Launcher { id: launcher }
     QuickSettings {}
+    ClipboardPopup {}
     PolkitDialog {}
     PairingDialog {}
     SharePicker { id: sharePicker }

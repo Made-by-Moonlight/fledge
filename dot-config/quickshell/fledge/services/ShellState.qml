@@ -16,6 +16,8 @@ Singleton {
     property bool qsOpen: false
     property string qsPicker: ""
     property var qsScreen: null         // where quick settings opens: the clicked bar's screen
+    property bool clipboardOpen: false
+    property var clipboardScreen: null  // where clipboard history opens: the clicked bar's screen
     // A picker only lives while the panel is open: destroying it stops its Wi-Fi scan / BT discovery.
     onQsOpenChanged: if (!qsOpen) qsPicker = ""
     property bool settingsOpen: false
@@ -72,6 +74,7 @@ Singleton {
         if (dmenu) dmenuCancel();
         launcherOpen = false;
         qsOpen = false;
+        clipboardOpen = false;
     }
     // Nothing opens under the lock: it would sit unseen behind it (and a dmenu caller would wait).
     // Nor over the polkit dialog or the share picker: a popup would take the keyboard (and a
@@ -99,6 +102,16 @@ Singleton {
     function toggleQuickSettings(screen) {
         if (qsOpen && (!screen || screen === qsScreen)) qsOpen = false;
         else openQuickSettings("", screen);
+    }
+    function openClipboard(screen) {
+        if (locked || dialogOpen) return;
+        closePopups();
+        clipboardScreen = screen ?? (showsBar(focusedScreen()) ? focusedScreen() : mainScreen);
+        clipboardOpen = true;
+    }
+    function toggleClipboard(screen) {
+        if (clipboardOpen && (!screen || screen === clipboardScreen)) clipboardOpen = false;
+        else openClipboard(screen);
     }
     function openSettings(page) {
         if (locked || dialogOpen) return;

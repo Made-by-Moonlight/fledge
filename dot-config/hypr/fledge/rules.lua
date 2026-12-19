@@ -148,6 +148,12 @@ rule({ match = { class = "^steam_app_\\d+$" }, opacity = "1.0 override" })
 rule({ match = { class = "(Alacritty|kitty|foot)" }, scroll_touchpad = 1.5 })
 rule({ match = { class = "com.mitchellh.ghostty" }, scroll_touchpad = 0.2 })
 
+-- Tag terminal windows so fledge-clipboard sends Insert chords instead of Ctrl+C/V/X.
+rule({
+  match = { class = "^(Alacritty|kitty|foot|org\\.codeberg\\.dnkl\\.foot|com\\.mitchellh\\.ghostty|org\\.omarchy\\.terminal|org\\.omarchy\\.bash|TUI\\.float)$" },
+  tag = "+terminal",
+})
+
 -- The settings window (Super+K): a dialog, not a tiled app. Quickshell windows
 -- all share the class org.quickshell, so match the title too
 -- (dot-config/quickshell/fledge/settings/SettingsWindow.qml).

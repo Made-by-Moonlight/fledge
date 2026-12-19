@@ -17,7 +17,8 @@ Scope {
         function setting(section: string, key: string): string { return JSON.stringify(Settings.get(section, key, null)); }
         function state(): string {
             return JSON.stringify({ launcher: ShellState.launcherOpen, mode: ShellState.launcherMode,
-                qs: ShellState.qsOpen, picker: ShellState.qsPicker, settings: ShellState.settingsOpen,
+                qs: ShellState.qsOpen, picker: ShellState.qsPicker, clipboard: ShellState.clipboardOpen,
+                settings: ShellState.settingsOpen,
                 page: ShellState.settingsPage, bar: ShellState.barVisible, dmenu: ShellState.dmenu !== null,
                 locked: ShellState.locked, polkit: ShellState.polkitOpen,
                 screenshare: ShellState.shareOpen });
